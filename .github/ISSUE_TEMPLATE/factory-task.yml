@@ -1,0 +1,54 @@
+name: Factory task
+description: A scoped, testable task for the autonomous SoftwareFactory.
+title: "[factory] "
+labels:
+  - factory:ready
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submitting this form queues the task for the autonomous factory. Keep it small enough for one pull request. Roles and guardrails are in `AGENTS.md`.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should change, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete, testable conditions that make this done.
+      placeholder: |
+        - ...
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and constraints
+      description: Files, docs, APIs, game mechanics, or compatibility requirements the worker must respect.
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: Things this task must not change.
+  - type: dropdown
+    id: size
+    attributes:
+      label: Expected size
+      options:
+        - Small (one focused PR; a few files)
+        - Medium (one PR, multiple files)
+        - Large (may need splitting)
+      default: 0
+    validations:
+      required: true
+  - type: checkboxes
+    id: acknowledgement
+    attributes:
+      label: Author checklist
+      options:
+        - label: This task does not require changing protected files (.github/**, .rubocop*, .rspec, spec/spec_helper.rb) or deploy credentials. If it does, I will add the factory:human-approved label myself.
+          required: true

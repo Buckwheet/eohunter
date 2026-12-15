@@ -1,0 +1,54 @@
+name: factory policy
+
+# Trusted policy check. pull_request_target runs the workflow from the base
+# branch, and this job never checks out or executes PR code: it only reads
+# the pull request's file list and labels through the GitHub API. A pull
+# request cannot loosen this check by editing this file.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  factory-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Protected paths and test integrity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          approved=false
+          if gh api --paginate "repos/$REPO/issues/$PR/labels?per_page=100" --jq '.[].name' | grep -Fxq 'factory:human-approved'; then
+            approved=true
+          fi
+
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | [.filename, .status] | @tsv')
+          violations=0
+          protected='^(\.github/|\.rubocop\.yml$|\.rubocop/|\.rspec$|spec/spec_helper\.rb$)'
+          while IFS=$'\t' read -r path status; do
+            [ -n "$path" ] || continue
+            if printf '%s\n' "$path" | grep -Eq "$protected"; then
+              echo "::error::Protected path changed: $path"
+              violations=1
+            fi
+            if [ "$status" = "removed" ] && printf '%s\n' "$path" | grep -Eq '^spec/'; then
+              echo "::error::Spec removed: $path"
+              violations=1
+            fi
+          done <<< "$files"
+
+          if [ "$violations" -ne 0 ] && [ "$approved" != true ]; then
+            echo "A human must review these changes and add the factory:human-approved label."
+            exit 1
+          fi
+          if [ "$violations" -ne 0 ]; then
+            echo "Protected changes present and approved by the factory:human-approved label."
+          else
+            echo "factory policy: no violations"
+          fi
