@@ -64,7 +64,12 @@ docstring say what the method does. Then the code.
 
 ## Local setup
 
+The specs load libeo (`EO::Cleanse` and `EO::Coordination`), so a
+fresh clone of eohunter alone cannot run them. Clone libeo beside
+eohunter, where the specs look for it by default:
+
 ```
+git clone https://github.com/elanthia-online/libeo
 git clone https://github.com/elanthia-online/eohunter
 cd eohunter
 bundle install
@@ -73,6 +78,18 @@ bundle exec rubocop
 bundle exec rake gem
 bundle exec rake doc
 ```
+
+To use a libeo checkout from another path, set `LIBEO_DIR` on the
+rspec command:
+
+```
+LIBEO_DIR=/path/to/libeo bundle exec rspec
+```
+
+`LICH_EXECUTION_GUARD_ROOT` is optional. Point it at a reviewed Lich
+tree with `lib/common/script_execution_guard.rb` and the matching
+`Script` methods to run the native guard examples; without it those
+examples are skipped and the rest of the suite still runs.
 
 To test in the game, copy `scripts/eohunter.lic` and `scripts/eohunter/`
 into a Lich 5.22.0 or later, or build the gem and `eohunter install` it;
